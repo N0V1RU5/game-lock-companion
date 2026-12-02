@@ -24,7 +24,8 @@ always kill it in Task Manager. But it adds just enough friction to make you stu
 - **Finish the match.** When time runs out mid-game, you get 90 s to press **Ctrl+Shift+D** in the game (Windows) or click *Finish* in the corner bar: max 20 min, once a day. Borrowed minutes are taken from tomorrow.
 - **"Don't start a new match"** reminder 30 min before curfew, then the 15-minute curfew warning.
 - **Exception** with a written reason and a 10-minute wait (once a day).
-- **Steam games are detected automatically.** Add any other game by picking its `.exe` or a folder.
+- **Steam games and well-known games are detected automatically** (League of Legends, Valorant, Fortnite, Roblox,
+  Minecraft, osu!, Overwatch, Genshin and more). Add any other game by picking its `.exe` or a folder.
 - **Czech / English**, **dark / light** theme (or follow the system).
 - Tray icon with minutes left, warnings 10 and 2 min before the end, daily stats in Excel (`stats.xlsx`).
 - **One-click updates.** The app checks GitHub once a day and updates itself; your settings, data, stats and images stay.
@@ -43,7 +44,7 @@ always kill it in Task Manager. But it adds just enough friction to make you stu
 2. Unzip the whole folder somewhere permanent, e.g. `Documents\GameLockCompanion` (not Downloads). Keep the `_internal` folder next to the exe.
 3. Run **`GameLockCompanion.exe`**. Windows SmartScreen may warn you because the app isn't signed: click *More info → Run anyway*. Some antiviruses dislike apps that close other processes; that's a false positive.
 4. Pick your language. The app adds itself to Windows startup (toggle it in the tray icon menu).
-5. Open **Settings** and add your non-Steam games (**+ Game (.exe)** or **+ Games folder**).
+5. Well-known games are already watched. Open **Settings** and add any other game (**+ Game (.exe)** or **+ Games folder**).
 
 <img src="docs/screenshots/first_en_dark.png" width="300" alt="Language choice on first start">
 
@@ -98,8 +99,12 @@ window, and put a shortcut to `herni_zamek.pyw` into `shell:startup` to start it
 - Everything inside Steam libraries (`steamapps/common`) when *Automatically watch all Steam games* is on.
   Steam is found automatically on Windows, macOS and Linux (including Flatpak and Snap), and on Linux also
   Windows games running through Proton.
+- Well-known games outside Steam when *Also watch well-known non-Steam games* is on: League of Legends, Valorant,
+  Fortnite, Rocket League, Fall Guys, Roblox, Minecraft (Bedrock and Java, including TLauncher and Lunar), osu!,
+  Overwatch, WoW, Hearthstone, Diablo IV, StarCraft II, Apex, EA FC, The Sims 4, Rainbow Six, GTA V, RDR2, Genshin,
+  Honkai: Star Rail, Zenless Zone Zero, Warframe, Path of Exile, Tarkov, World of Tanks, Marvel Rivals and others.
+  Full list: [`assets/known_games.json`](assets/known_games.json). Launchers (Riot Client, Epic, Battle.net) are not games.
 - Every game and folder you add in **Settings** (`.exe` on Windows, an app or program on macOS and Linux).
-- Minecraft Java: add `"minecraft"` to `java_keywords` in `config.json`.
 - **Never closed:** programs in *Not a game*, anything with `server` in its name, Steam tools like Wallpaper Engine.
 
 ## Settings
@@ -121,7 +126,7 @@ Language, theme and games are in **Settings**. The rules are in `config.json`
 | `override_wait_min` / `override_bonus_min` / `override_max_per_day` | `10` / `30` / `1` | exception |
 | `finish_match_min` / `finish_match_per_day` / `finish_prompt_sec` | `20` / `1` / `90` | finish the match |
 | `warn_before_end_min` | `[10, 2]` | warnings before play time ends |
-| `game_exe`, `game_roots`, `java_keywords`, `steam_auto` | | what is a game |
+| `game_exe`, `game_roots`, `java_keywords`, `steam_auto`, `known_games_auto` | | what is a game |
 | `whitelist_exe`, `whitelist_name_contains`, `whitelist_dirs` | | what is never closed |
 
 Restart the app after editing `config.json` (tray icon → quit in Task Manager → run again).

@@ -24,7 +24,8 @@ vypneš vždycky. Ale přidá přesně tolik tření, abys šel nejdřív dělat
 - **Dohrání zápasu.** Když čas dojde uprostřed hry, máš 90 s: ve hře zmáčkni **Ctrl+Shift+D** (Windows) nebo klikni *Dohrát* v liště v rohu. Max 20 min, 1× denně, minuty navíc se odečtou zítra.
 - **„Nový zápas už nezačínej“** 30 min před večerkou, potom varování 15 min před večerkou.
 - **Výjimka** s napsaným důvodem a 10min čekáním (1× denně).
-- **Hry ze Steamu najde sama.** Jakoukoliv jinou hru přidáš výběrem `.exe` nebo složky.
+- **Hry ze Steamu a známé hry najde sama** (League of Legends, Valorant, Fortnite, Roblox, Minecraft, osu!,
+  Overwatch, Genshin a další). Jakoukoliv jinou hru přidáš výběrem `.exe` nebo složky.
 - **Čeština / angličtina**, **tmavý / světlý** vzhled (nebo podle systému).
 - Ikona u hodin se zbývajícími minutami, varování 10 a 2 min před koncem, statistiky po dnech v Excelu (`stats.xlsx`).
 - **Aktualizace jedním kliknutím.** Appka se 1× denně podívá na GitHub a umí se sama aktualizovat; nastavení, data, statistiky i obrázky zůstanou.
@@ -43,7 +44,7 @@ vypneš vždycky. Ale přidá přesně tolik tření, abys šel nejdřív dělat
 2. Rozbal celou složku někam natrvalo, třeba do `Dokumenty\GameLockCompanion` (ne do Stažených). Složka `_internal` musí zůstat vedle exe.
 3. Spusť **`GameLockCompanion.exe`**. Windows SmartScreen může varovat, protože appka není podepsaná: *Další informace → Přesto spustit*. Některé antiviry nemají rády appky, co zavírají jiné procesy; je to falešný poplach.
 4. Vyber jazyk. Appka se sama přidá do spouštění s Windows (vypneš v menu ikony u hodin).
-5. Otevři **Nastavení** a přidej hry mimo Steam (**+ Hra (.exe)** nebo **+ Složka s hrami**).
+5. Známé hry se hlídají samy. V **Nastavení** přidej jakoukoliv další hru (**+ Hra (.exe)** nebo **+ Složka s hrami**).
 
 ### Aktualizace
 
@@ -95,8 +96,12 @@ Na Linuxu může být potřeba doinstalovat Tk: `sudo apt install python3-tk`. N
 
 - Všechno ve Steam knihovnách (`steamapps/common`), když je zapnuté *Automaticky hlídat všechny hry ze Steamu*.
   Steam se najde sám na Windows, macOS i Linuxu (i Flatpak a Snap), na Linuxu i Windows hry přes Proton.
+- Známé hry mimo Steam, když je zapnuté *Hlídat i známé hry mimo Steam*: League of Legends, Valorant, Fortnite,
+  Rocket League, Fall Guys, Roblox, Minecraft (Bedrock i Java, i TLauncher a Lunar), osu!, Overwatch, WoW, Hearthstone,
+  Diablo IV, StarCraft II, Apex, EA FC, The Sims 4, Rainbow Six, GTA V, RDR2, Genshin, Honkai: Star Rail,
+  Zenless Zone Zero, Warframe, Path of Exile, Tarkov, World of Tanks, Marvel Rivals a další.
+  Celý seznam: [`assets/known_games.json`](assets/known_games.json). Launchery (Riot Client, Epic, Battle.net) nejsou hry.
 - Každá hra a složka, které přidáš v **Nastavení** (`.exe` na Windows, aplikace nebo program na macOS a Linuxu).
-- Minecraft Java: přidej `"minecraft"` do `java_keywords` v `config.json`.
 - **Nikdy se nezavře:** programy v *Není hra*, cokoliv se slovem `server` v názvu, nástroje ze Steamu jako Wallpaper Engine.
 
 ## Nastavení
@@ -118,7 +123,7 @@ Jazyk, vzhled a hry jsou v **Nastavení**. Pravidla jsou v `config.json`
 | `override_wait_min` / `override_bonus_min` / `override_max_per_day` | `10` / `30` / `1` | výjimka |
 | `finish_match_min` / `finish_match_per_day` / `finish_prompt_sec` | `20` / `1` / `90` | dohrání zápasu |
 | `warn_before_end_min` | `[10, 2]` | varování před koncem hraní |
-| `game_exe`, `game_roots`, `java_keywords`, `steam_auto` | | co je hra |
+| `game_exe`, `game_roots`, `java_keywords`, `steam_auto`, `known_games_auto` | | co je hra |
 | `whitelist_exe`, `whitelist_name_contains`, `whitelist_dirs` | | co se nikdy nezavře |
 
 Po úpravě `config.json` appku restartuj (Správce úloh → ukončit → spustit znovu).

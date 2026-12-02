@@ -184,10 +184,15 @@ class GameDetector:
             for sp in steam_install_paths():
                 roots.append(os.path.join(sp, "steamapps", "common"))
         roots = list(dict.fromkeys(norm_path(r) + "/" for r in roots if r))
+        game_exe, java_kw = list(cfg.get("game_exe", [])), list(cfg.get("java_keywords", []))
+        if cfg.get("known_games_auto", True):
+            known = load_json(ASSETS / "known_games.json", {})
+            game_exe += known.get("game_exe", [])
+            java_kw += known.get("java_keywords", [])
         return cls(
             roots=roots,
-            game_exe={e.lower() for e in cfg.get("game_exe", [])},
-            java_keywords=[k.lower() for k in cfg.get("java_keywords", [])],
+            game_exe={e.lower() for e in game_exe},
+            java_keywords=list(dict.fromkeys(k.lower() for k in java_kw)),
             whitelist_exe={e.lower() for e in cfg.get("whitelist_exe", [])},
             whitelist_contains=[k.lower() for k in cfg.get("whitelist_name_contains", [])],
             whitelist_dirs={d.lower() for d in cfg.get("whitelist_dirs", [])},
