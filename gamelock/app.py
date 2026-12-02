@@ -19,7 +19,8 @@ from tkinter import filedialog
 from .i18n import LANGS, T, get_lang, set_lang
 from .core import (
     ASSETS, HERE, IS_MAC, IS_WIN, MODE_OTHER, MODE_PLAY, MODE_PROJECT, MODE_STUDY, VERSION, WORK_MODES,
-    Clock, GameDetector, Gate, fmt_min, kill_processes, load_config, mode_label, psutil, save_config, load_json,
+    RULE_KEYS, Clock, GameDetector, Gate, fmt_min, kill_processes, load_config, mode_label, parse_hhmm, psutil,
+    save_config, load_json,
 )
 
 # Ikona u hodin (pystray + Pillow) se načítá až při startu ikony, ať appka bez ní šetří RAM.
@@ -960,6 +961,29 @@ class App:
             for text, cmd in items:
                 flat_button(row, text, CARD2, HOVER2, cmd, font=FONT_S, padx=12, pady=4).pack(side="left", padx=(0, 6))
 
+        def stepper(parent, var, fmt, step, lo, hi, wrap=False, bg=CARD):
+            """[ − ]  hodnota  [ + ]  pro čas večerky a minuty."""
+            row = tk.Frame(parent, bg=bg)
+            lbl = tk.Label(row, font=FONT_B, bg=bg, fg=FG, width=8)
+
+            def move(d):
+                v = var.get() + d
+                v = (v - lo) % (hi - lo) + lo if wrap else max(lo, min(hi, v))
+                var.set(v)
+                lbl.config(text=fmt(v))
+
+            flat_button(row, "−", CARD2, HOVER2, lambda: move(-step), font=FONT_B, padx=10, pady=2).pack(side="left")
+            lbl.pack(side="left", padx=4)
+            flat_button(row, "+", CARD2, HOVER2, lambda: move(step), font=FONT_B, padx=10, pady=2).pack(side="left")
+            move(0)
+            return row
+
+        def labeled(parent, text, widget_fn):
+            row = tk.Frame(parent, bg=CARD)
+            row.pack(fill="x", pady=3)
+            tk.Label(row, text=text, font=FONT, bg=CARD, fg=FG).pack(side="left")
+            widget_fn(row).pack(side="right")
+
         # ---------------- hodnoty
         lang = tk.StringVar(value=get_lang())
         theme = tk.StringVar(value=cfg.get("theme") or "system")
@@ -973,6 +997,37 @@ class App:
         updates = tk.BooleanVar(value=bool(cfg.get("check_updates", True)))
         games = [("exe", e) for e in cfg.get("game_exe", [])] + [("dir", d) for d in cfg.get("game_roots", [])]
         white = list(cfg.get("whitelist_exe", []))
+        pending = self.gate.pending_rules()
+        rules = {k: pending.get(k, cfg.get(k)) for k in RULE_KEYS}   # co sis vybral (i když platí až zítra)
+
+        def hhmm_to_min(t):
+            h, m = parse_hhmm(t or "00:00")
+            return h * 60 + m
+
+        def min_to_hhmm(v):
+            return f"{v // 60:02d}:{v % 60:02d}"
+
+        cur_start = tk.IntVar(value=hhmm_to_min(rules["curfew_start"]))
+        cur_end = tk.IntVar(value=hhmm_to_min(rules["curfew_end"]))
+        curfew_warn = tk.IntVar(value=int(rules["curfew_warning_min"] or 0))
+        match_warn = tk.IntVar(value=int(rules["match_warning_min"] or 0))
+        ratio_opts = [("1.0", "1 : 1"), ("0.5", "2 : 1"), ("0.333", "3 : 1"), ("0.25", "4 : 1")]
+
+        def ratio_var(value):
+            v = float(value or 0.5)
+            for key, _ in ratio_opts:
+                if abs(float(key) - v) < 0.002:
+                    return tk.StringVar(value=key), list(ratio_opts)
+            custom = (repr(v), f"{1 / v:.1f} : 1".replace(".0 ", " ") if v else "0")
+            return tk.StringVar(value=custom[0]), list(ratio_opts) + [custom]
+
+        def keep(var, orig):
+            """Neposílat 0.333 místo 1/3, když se poměr nezměnil."""
+            v = float(var.get())
+            return orig if orig is not None and abs(v - float(orig)) < 0.002 else v
+
+        study_ratio, study_opts = ratio_var(rules["play_per_study"])
+        project_ratio, project_opts = ratio_var(rules["play_per_project"])
 
         # ---------------- hlavička a záložky
         tk.Frame(w, bg=TEAL, height=4).pack(fill="x")
@@ -992,7 +1047,7 @@ class App:
                 line.config(bg=TEAL if n == name else BG)
             pages[name].pack(fill="both", expand=True)
 
-        for name, label in (("general", T("tab_general")), ("games", T("tab_games")),
+        for name, label in (("general", T("tab_general")), ("rules", T("tab_rules")), ("games", T("tab_games")),
                             ("notices", T("tab_notices")), ("about", T("tab_about"))):
             col = tk.Frame(tabs_row, bg=BG)
             col.pack(side="left", padx=(4, 10))
@@ -1019,6 +1074,28 @@ class App:
                   [("system", T("theme_system")), ("dark", T("theme_dark")), ("light", T("theme_light"))]).pack(anchor="w")
         if AUTOSTART_OK:
             toggle(card(pg, T("set_autostart_title")), autostart, T("set_autostart")).pack(anchor="w")
+
+        # ---------------- Pravidla
+        pg = pages["rules"]
+        body = card(pg, T("set_curfew"), T("set_curfew_info"))
+        labeled(body, T("set_curfew_start"), lambda p: stepper(p, cur_start, min_to_hhmm, 15, 0, 24 * 60, wrap=True))
+        labeled(body, T("set_curfew_end"), lambda p: stepper(p, cur_end, min_to_hhmm, 15, 0, 24 * 60, wrap=True))
+        body = card(pg, T("set_ratio"), T("set_ratio_info"))
+        labeled(body, T("set_ratio_study"), lambda p: segmented(p, study_ratio, study_opts))
+        labeled(body, T("set_ratio_project"), lambda p: segmented(p, project_ratio, project_opts))
+        if pending:
+            def ratio_txt(v):
+                return dict(study_opts + project_opts).get(str(v), f"{1 / float(v):.1f} : 1") if v else "0"
+
+            parts = {"curfew_start": lambda v: T("pend_start", t=v), "curfew_end": lambda v: T("pend_end", t=v),
+                     "play_per_study": lambda v: T("pend_study", r=ratio_txt(v)),
+                     "play_per_project": lambda v: T("pend_project", r=ratio_txt(v))}
+            what = ", ".join(parts[k](v) for k, v in pending.items() if k in parts)
+            tk.Label(pg, text=T("rules_pending", what=what), font=FONT_S,
+                     bg=BG, fg=TEAL, wraplength=470, justify="left").pack(anchor="w", pady=(0, 8))
+        body = card(pg, T("set_rules"), T("set_rules_hint"))
+        flat_button(body, T("set_open_config"), CARD2, HOVER2, lambda: open_path(HERE / "config.json"),
+                    font=FONT_S, padx=12, pady=4).pack(anchor="w")
 
         # ---------------- Hry
         pg = pages["games"]
@@ -1084,9 +1161,9 @@ class App:
         pg = pages["notices"]
         segmented(card(pg, T("set_toast"), T("set_toast_info")), corner,
                   [(c, T("corner_" + c)) for c in ("top-right", "top-left", "bottom-right")]).pack(anchor="w")
-        body = card(pg, T("set_rules"), T("set_rules_hint"))
-        flat_button(body, T("set_open_config"), CARD2, HOVER2, lambda: open_path(HERE / "config.json"),
-                    font=FONT_S, padx=12, pady=4).pack(anchor="w")
+        body = card(pg, T("set_warnings"))
+        labeled(body, T("set_curfew_warn"), lambda p: stepper(p, curfew_warn, lambda v: f"{v} min" if v else T("off"), 5, 0, 60))
+        labeled(body, T("set_match_warn"), lambda p: stepper(p, match_warn, lambda v: f"{v} min" if v else T("off"), 5, 0, 120))
 
         # ---------------- O appce
         pg = pages["about"]
@@ -1117,6 +1194,11 @@ class App:
             except OSError:
                 log_error(traceback.format_exc())
             cfg.update(changes)
+            _, later = self.gate.set_rules({
+                "curfew_start": min_to_hhmm(cur_start.get()), "curfew_end": min_to_hhmm(cur_end.get()),
+                "play_per_study": keep(study_ratio, rules["play_per_study"]),
+                "play_per_project": keep(project_ratio, rules["play_per_project"]),
+                "curfew_warning_min": curfew_warn.get(), "match_warning_min": match_warn.get()})
             self.detector = GameDetector.from_config(cfg)
             if AUTOSTART_OK and autostart.get() != autostart_enabled():
                 try:
@@ -1124,6 +1206,9 @@ class App:
                 except Exception:
                     log_error(traceback.format_exc())
             close()
+            self.refresh()
+            if later and not need_restart:
+                self.notice(T("rules_later"), "alert")
             if need_restart:  # jazyk, maskot a vzhled se načtou při startu
                 self.restart = True
                 self.root.destroy()
@@ -1707,6 +1792,7 @@ def main():
         first_run = False
 
     gate = Gate(cfg, data_path, Clock(speed=speed, fake_start=fake))
+    gate.on_cfg_change = save_config
     settings = gate.data.setdefault("settings", {})
     settings.pop("persona", None)
     persona = load_persona(cfg)  # až po výběru jazyka (jméno maskota je v jazyce appky)

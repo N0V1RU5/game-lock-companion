@@ -203,6 +203,40 @@ with zipfile.ZipFile(g.stats_path()) as z:
     sheet = z.read("xl/worksheets/sheet1.xml").decode()
 check(g.stats_path().suffix == ".xlsx" and "<v>0.67</v>" in sheet and "CELKEM" in sheet, "stats.xlsx se zapsal s čísly")
 
+# --- pravidla z Nastavení: zpřísnění hned, uvolnění až další den po večerce
+def rules_gate(hhmm="20:00"):
+    h, m = map(int, hhmm.split(":"))
+    clock = ManualClock(datetime(2026, 11, 20, h, m))
+    g = Gate(dict(CFG, curfew_start="23:00", curfew_end="06:00", play_per_study=0.5),
+             Path(tempfile.mkdtemp()) / "data.json", clock)
+    saved = {}
+    g.on_cfg_change = saved.update
+    return g, clock, saved
+
+g, clock, saved = rules_gate()
+now, later = g.set_rules({"curfew_start": "22:00", "play_per_study": 0.333, "match_warning_min": 45})
+check(g.cfg["curfew_start"] == "22:00" and g.cfg["play_per_study"] == 0.333 and not later,
+      "přísnější večerka a poměr platí hned")
+check(saved.get("curfew_start") == "22:00" and saved.get("pending_rules") is None, "změna se uloží do configu")
+g, clock, saved = rules_gate()
+now, later = g.set_rules({"curfew_start": "00:30", "curfew_end": "05:00", "play_per_study": 1.0})
+check(g.cfg["curfew_start"] == "23:00" and g.cfg["curfew_end"] == "06:00" and g.cfg["play_per_study"] == 0.5
+      and len(later) == 3, "uvolnění dnes neplatí")
+check(g.pending_rules()["curfew_start"] == "00:30" and saved["pending_rules"]["from"] == "2026-11-21",
+      "uvolnění čeká na zítřek a uloží se")
+clock.advance(4 * 3600 + 60)   # 00:01 zítra, ještě ve staré večerce
+g.tick([])
+check(g.cfg["curfew_start"] == "23:00" and g.in_curfew(), "o půlnoci uprostřed večerky se nic neuvolní")
+clock.advance(6 * 3600)        # 06:01
+g.tick([])
+check(g.cfg["curfew_start"] == "00:30" and g.cfg["play_per_study"] == 1.0 and not g.pending_rules()
+      and saved["pending_rules"] is None, "ráno po večerce uvolnění začne platit")
+g, clock, saved = rules_gate()
+g.set_rules({"play_per_study": 1.0})
+g.set_rules({"play_per_study": 0.5})
+check(not g.pending_rules(), "vrácení zpátky čekající uvolnění zruší")
+
+
 # --- detekce her
 # pevné hodnoty, ať testy nezávisí na tom, co je na počítači nainstalované
 DET_CFG = dict(CFG, steam_auto=False,

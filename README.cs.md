@@ -103,8 +103,12 @@ Na Linuxu může být potřeba doinstalovat Tk: `sudo apt install python3-tk`. N
 
 ## Nastavení
 
-Jazyk, vzhled a hry jsou v **Nastavení**. Pravidla jsou v `config.json`
-(vytvoří se vedle appky při prvním spuštění, výchozí hodnoty jsou v `assets/config.default.json`):
+Jazyk, vzhled, hry, večerka, poměr učení a hraní a upozornění předem jsou v **Nastavení**.
+**Přísnější pravidla platí hned, mírnější až další ráno po večerce**, takže je nejde povolit uprostřed
+večera u hry.
+
+Všechno ostatní je v `config.json` (vytvoří se vedle appky při prvním spuštění, výchozí hodnoty jsou
+v `assets/config.default.json`):
 
 | Klíč | Výchozí | Význam |
 |---|---|---|

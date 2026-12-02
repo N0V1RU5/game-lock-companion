@@ -22,7 +22,7 @@ except ImportError:  # appka bez psutil hry nehlídá, ale nespadne
 
 import sys
 
-VERSION = "1.5.1"  # musí odpovídat tagu releasu, podle něj se hledají aktualizace
+VERSION = "1.6.0"  # musí odpovídat tagu releasu, podle něj se hledají aktualizace
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
@@ -332,6 +332,38 @@ class Event:
     minutes: int = 0
 
 
+# ------------------------------------------------------------ pravidla z Nastavení
+RULE_KEYS = ("curfew_start", "curfew_end", "play_per_study", "play_per_project",
+             "curfew_warning_min", "match_warning_min")
+
+
+def _evening(hhmm: str) -> int:
+    """Minuty od poledne, aby šly porovnat časy večerky přes půlnoc (22:00 < 23:00 < 01:00)."""
+    h, m = parse_hhmm(hhmm)
+    return (h * 60 + m - 12 * 60) % (24 * 60)
+
+
+def loosens(key: str, old, new) -> bool:
+    """Je změna mírnější než teď? (víc hraní nebo kratší večerka)"""
+    if key in ("play_per_study", "play_per_project"):
+        return float(new) > float(old) + 1e-9
+    if key == "curfew_start":
+        return _evening(new) > _evening(old)
+    if key == "curfew_end":
+        return _evening(new) < _evening(old)
+    return False  # upozornění nic nepovolují
+
+
+def split_rule_changes(cfg: dict, new: dict) -> tuple[dict, dict]:
+    """Rozdělí změny na (platí hned, platí od zítřka). Zpřísnění hned, uvolnění až další den."""
+    now, later = {}, {}
+    for k, v in new.items():
+        if k not in RULE_KEYS or cfg.get(k) == v:
+            continue
+        (later if loosens(k, cfg.get(k), v) else now)[k] = v
+    return now, later
+
+
 class Gate:
     """Celá pravidla. GUI jen volá tick() a zobrazuje vrácené události."""
 
@@ -360,6 +392,7 @@ class Gate:
         self.finish_until: datetime | None = None     # běží dohrávka zápasu
         self.finish_pids: set = set()
         self.finish_started: datetime | None = None
+        self.on_cfg_change = None   # GUI sem dá save_config, ať se změny pravidel uloží
 
     # ---- den
     def day_key(self, t: datetime | None = None) -> str:
@@ -395,6 +428,33 @@ class Gate:
 
     def balance_sec(self) -> float:
         return self.day_balance(self.today())
+
+    # ---- pravidla z Nastavení
+    def pending_rules(self) -> dict:
+        p = self.cfg.get("pending_rules") or {}
+        return dict(p.get("changes") or {})
+
+    def set_rules(self, new: dict) -> tuple[dict, dict]:
+        """Nová pravidla z Nastavení. Zpřísnění platí hned, uvolnění od zítřka po skončení večerky."""
+        now, later = split_rule_changes(self.cfg, new)
+        self.cfg.update(now)
+        pending = {"from": self.day_key(self.clock.now() + timedelta(days=1)), "changes": later} if later else None
+        self.cfg["pending_rules"] = pending
+        if self.on_cfg_change:
+            self.on_cfg_change({**now, "pending_rules": pending})
+        return now, later
+
+    def apply_pending_rules(self) -> dict:
+        """Uvolnění z minulého dne začne platit (až ráno, ne v půlnoci uprostřed večerky)."""
+        p = self.cfg.get("pending_rules") or {}
+        if not p or self.day_key() < p.get("from", "9999") or self.in_curfew():
+            return {}
+        changes = dict(p.get("changes") or {})
+        self.cfg.update(changes)
+        self.cfg["pending_rules"] = None
+        if self.on_cfg_change:
+            self.on_cfg_change({**changes, "pending_rules": None})
+        return changes
 
     # ---- večerka
     def in_curfew(self, t: datetime | None = None) -> bool:
@@ -564,6 +624,7 @@ class Gate:
     # ---- hlavní smyčka
     def tick(self, running_games: list) -> list[Event]:
         """running_games = seznam (pid, name). Vrací události pro GUI."""
+        self.apply_pending_rules()
         now = self.clock.now()
         dt = max(0.0, (now - self._last_tick).total_seconds())
         self._last_tick = now

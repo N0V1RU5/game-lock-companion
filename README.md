@@ -106,8 +106,12 @@ window, and put a shortcut to `herni_zamek.pyw` into `shell:startup` to start it
 
 ## Settings
 
-Language, theme and games are in **Settings**. The rules are in `config.json`
-(created next to the app on first start, defaults in `assets/config.default.json`):
+Language, theme, games, curfew, the study/play ratio and early warnings are in **Settings**.
+**Stricter rules apply right away, looser ones only from the next morning after curfew**, so you can't
+loosen them in the middle of a gaming evening.
+
+Everything else is in `config.json` (created next to the app on first start, defaults in
+`assets/config.default.json`):
 
 | Key | Default | Meaning |
 |---|---|---|
