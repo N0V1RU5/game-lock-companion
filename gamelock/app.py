@@ -969,7 +969,6 @@ class App:
         fav = {k: tk.BooleanVar(value=k in favorite_keys(cfg, all_personas)) for k in all_personas}
         corner = tk.StringVar(value=cfg.get("toast_corner", "top-right"))
         steam = tk.BooleanVar(value=bool(cfg.get("steam_auto", True)))
-        known = tk.BooleanVar(value=bool(cfg.get("known_games_auto", True)))
         autostart = tk.BooleanVar(value=AUTOSTART_OK and autostart_enabled())
         updates = tk.BooleanVar(value=bool(cfg.get("check_updates", True)))
         games = [("exe", e) for e in cfg.get("game_exe", [])] + [("dir", d) for d in cfg.get("game_roots", [])]
@@ -1024,8 +1023,7 @@ class App:
         # ---------------- Hry
         pg = pages["games"]
         body = card(pg, T("set_games"), T("set_games_info"))
-        toggle(body, steam, T("set_steam")).pack(anchor="w", pady=(0, 4))
-        toggle(body, known, T("set_known")).pack(anchor="w", pady=(0, 8))
+        toggle(body, steam, T("set_steam")).pack(anchor="w", pady=(0, 8))
         lb_games = listbox(body, 5)
 
         def show_games():
@@ -1106,7 +1104,6 @@ class App:
         def save():
             changes = {
                 "language": lang.get(), "theme": theme.get(), "steam_auto": steam.get(),
-                "known_games_auto": known.get(),
                 "game_exe": [v for k, v in games if k == "exe"],
                 "game_roots": [v for k, v in games if k == "dir"],
                 "whitelist_exe": white,

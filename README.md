@@ -25,7 +25,7 @@ always kill it in Task Manager. But it adds just enough friction to make you stu
 - **"Don't start a new match"** reminder 30 min before curfew, then the 15-minute curfew warning.
 - **Exception** with a written reason and a 10-minute wait (once a day).
 - **Steam games and well-known games are detected automatically** (League of Legends, Valorant, Fortnite, Roblox,
-  Minecraft, osu!, Overwatch, Genshin and more). Add any other game by picking its `.exe` or a folder.
+  Minecraft, osu!, Hearthstone, Genshin and more). Add any other game by picking its `.exe` or a folder.
 - **Czech / English**, **dark / light** theme (or follow the system).
 - Tray icon with minutes left, warnings 10 and 2 min before the end, daily stats in Excel (`stats.xlsx`).
 - **One-click updates.** The app checks GitHub once a day and updates itself; your settings, data, stats and images stay.
@@ -99,11 +99,13 @@ window, and put a shortcut to `herni_zamek.pyw` into `shell:startup` to start it
 - Everything inside Steam libraries (`steamapps/common`) when *Automatically watch all Steam games* is on.
   Steam is found automatically on Windows, macOS and Linux (including Flatpak and Snap), and on Linux also
   Windows games running through Proton.
-- Well-known games outside Steam when *Also watch well-known non-Steam games* is on: League of Legends, Valorant,
-  Fortnite, Rocket League, Fall Guys, Roblox, Minecraft (Bedrock and Java, including TLauncher and Lunar), osu!,
-  Overwatch, WoW, Hearthstone, Diablo IV, StarCraft II, Apex, EA FC, The Sims 4, Rainbow Six, GTA V, RDR2, Genshin,
-  Honkai: Star Rail, Zenless Zone Zero, Warframe, Path of Exile, Tarkov, World of Tanks, Marvel Rivals and others.
-  Full list: [`assets/known_games.json`](assets/known_games.json). Launchers (Riot Client, Epic, Battle.net) are not games.
+- Well-known games, also outside Steam (their own launchers, Epic, Battle.net, EA app…): League of Legends, Valorant,
+  Legends of Runeterra, Fortnite, Rocket League, Fall Guys, Roblox, Minecraft (Bedrock and Java, including Prism,
+  TLauncher and Lunar), osu!, Overwatch, WoW, Hearthstone, Diablo IV, StarCraft II, Call of Duty, Apex, EA FC,
+  The Sims 4, Rainbow Six, GTA V, RDR2, Genshin, Honkai: Star Rail, Zenless Zone Zero, Warframe, Path of Exile, Tarkov,
+  World of Tanks, Marvel Rivals, Geometry Dash and more. Full list: [`assets/known_games.json`](assets/known_games.json).
+  Launchers and lobby clients (Riot Client, League client, Epic, Battle.net) don't count: waiting in a lobby
+  or downloading an update isn't playing.
 - Every game and folder you add in **Settings** (`.exe` on Windows, an app or program on macOS and Linux).
 - **Never closed:** programs in *Not a game*, anything with `server` in its name, Steam tools like Wallpaper Engine.
 
@@ -126,7 +128,7 @@ Language, theme and games are in **Settings**. The rules are in `config.json`
 | `override_wait_min` / `override_bonus_min` / `override_max_per_day` | `10` / `30` / `1` | exception |
 | `finish_match_min` / `finish_match_per_day` / `finish_prompt_sec` | `20` / `1` / `90` | finish the match |
 | `warn_before_end_min` | `[10, 2]` | warnings before play time ends |
-| `game_exe`, `game_roots`, `java_keywords`, `steam_auto`, `known_games_auto` | | what is a game |
+| `game_exe`, `game_roots`, `java_keywords`, `steam_auto` | | what is a game (on top of the built-in list) |
 | `whitelist_exe`, `whitelist_name_contains`, `whitelist_dirs` | | what is never closed |
 
 Restart the app after editing `config.json` (tray icon → quit in Task Manager → run again).

@@ -205,7 +205,7 @@ check(g.stats_path().suffix == ".xlsx" and "<v>0.67</v>" in sheet and "CELKEM" i
 
 # --- detekce her
 # pevné hodnoty, ať testy nezávisí na tom, co je na počítači nainstalované
-DET_CFG = dict(CFG, steam_auto=False, known_games_auto=False,
+DET_CFG = dict(CFG, steam_auto=False,
                game_roots=[r"D:\SteamLibrary\steamapps\common", r"C:\Program Files (x86)\Steam\steamapps\common"],
                game_exe=["RobloxPlayerBeta.exe"], whitelist_exe=["RobloxStudioBeta.exe"], java_keywords=["minecraft"])
 det = GameDetector.from_config(DET_CFG)
@@ -229,9 +229,8 @@ known = GameDetector.from_config(dict(CFG, steam_auto=False, game_exe=[], java_k
 check(known.is_game("League of Legends.exe", None) and known.is_game("VALORANT-Win64-Shipping.exe", None),
       "známé hry (LoL, Valorant) se hlídají samy")
 check(known.is_game("javaw.exe", None, lambda: ["javaw", "net.minecraft.client.main.Main"]), "Minecraft Java se hlídá sám")
-check(not known.is_game("RiotClientServices.exe", None), "launcher není hra")
-check(not GameDetector.from_config(dict(CFG, steam_auto=False, known_games_auto=False, game_exe=[], java_keywords=[]))
-      .is_game("League of Legends.exe", None), "známé hry jdou vypnout")
+check(not known.is_game("RiotClientServices.exe", None) and not known.is_game("LeagueClient.exe", None),
+      "launcher a lobby nejsou hra")
 check(not det.is_game("code.exe", r"C:\Users\x\AppData\Local\Programs\Microsoft VS Code\Code.exe"), "VS Code není hra")
 
 

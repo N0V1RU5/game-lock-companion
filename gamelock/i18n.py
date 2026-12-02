@@ -166,8 +166,6 @@ STR: dict[str, dict[str, str]] = {
     "set_games_info": {"cs": "Přidej hru (.exe nebo aplikaci), nebo celou složku s hrami. Hry ze Steamu a známé hry se najdou samy.",
                        "en": "Add a game (.exe or app) or a whole folder with games. Steam games and well-known games are found automatically."},
     "set_steam": {"cs": "Automaticky hlídat všechny hry ze Steamu", "en": "Automatically watch all Steam games"},
-    "set_known": {"cs": "Hlídat i známé hry mimo Steam (LoL, Valorant, Fortnite, Roblox, Minecraft…)",
-                  "en": "Also watch well-known non-Steam games (LoL, Valorant, Fortnite, Roblox, Minecraft…)"},
     "set_add_exe": {"cs": "+ Hra (.exe)", "en": "+ Game (.exe)"},
     "set_add_dir": {"cs": "+ Složka s hrami", "en": "+ Games folder"},
     "set_remove": {"cs": "Odebrat", "en": "Remove"},

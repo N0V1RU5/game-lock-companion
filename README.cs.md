@@ -25,7 +25,7 @@ vypneš vždycky. Ale přidá přesně tolik tření, abys šel nejdřív dělat
 - **„Nový zápas už nezačínej“** 30 min před večerkou, potom varování 15 min před večerkou.
 - **Výjimka** s napsaným důvodem a 10min čekáním (1× denně).
 - **Hry ze Steamu a známé hry najde sama** (League of Legends, Valorant, Fortnite, Roblox, Minecraft, osu!,
-  Overwatch, Genshin a další). Jakoukoliv jinou hru přidáš výběrem `.exe` nebo složky.
+  Hearthstone, Genshin a další). Jakoukoliv jinou hru přidáš výběrem `.exe` nebo složky.
 - **Čeština / angličtina**, **tmavý / světlý** vzhled (nebo podle systému).
 - Ikona u hodin se zbývajícími minutami, varování 10 a 2 min před koncem, statistiky po dnech v Excelu (`stats.xlsx`).
 - **Aktualizace jedním kliknutím.** Appka se 1× denně podívá na GitHub a umí se sama aktualizovat; nastavení, data, statistiky i obrázky zůstanou.
@@ -96,11 +96,13 @@ Na Linuxu může být potřeba doinstalovat Tk: `sudo apt install python3-tk`. N
 
 - Všechno ve Steam knihovnách (`steamapps/common`), když je zapnuté *Automaticky hlídat všechny hry ze Steamu*.
   Steam se najde sám na Windows, macOS i Linuxu (i Flatpak a Snap), na Linuxu i Windows hry přes Proton.
-- Známé hry mimo Steam, když je zapnuté *Hlídat i známé hry mimo Steam*: League of Legends, Valorant, Fortnite,
-  Rocket League, Fall Guys, Roblox, Minecraft (Bedrock i Java, i TLauncher a Lunar), osu!, Overwatch, WoW, Hearthstone,
-  Diablo IV, StarCraft II, Apex, EA FC, The Sims 4, Rainbow Six, GTA V, RDR2, Genshin, Honkai: Star Rail,
-  Zenless Zone Zero, Warframe, Path of Exile, Tarkov, World of Tanks, Marvel Rivals a další.
-  Celý seznam: [`assets/known_games.json`](assets/known_games.json). Launchery (Riot Client, Epic, Battle.net) nejsou hry.
+- Známé hry, i mimo Steam (vlastní launchery, Epic, Battle.net, EA app…): League of Legends, Valorant,
+  Legends of Runeterra, Fortnite, Rocket League, Fall Guys, Roblox, Minecraft (Bedrock i Java, i Prism, TLauncher
+  a Lunar), osu!, Overwatch, WoW, Hearthstone, Diablo IV, StarCraft II, Call of Duty, Apex, EA FC, The Sims 4,
+  Rainbow Six, GTA V, RDR2, Genshin, Honkai: Star Rail, Zenless Zone Zero, Warframe, Path of Exile, Tarkov,
+  World of Tanks, Marvel Rivals, Geometry Dash a další. Celý seznam: [`assets/known_games.json`](assets/known_games.json).
+  Launchery a lobby klienti (Riot Client, klient LoL, Epic, Battle.net) se nepočítají: čekání v lobby
+  nebo stahování aktualizace není hraní.
 - Každá hra a složka, které přidáš v **Nastavení** (`.exe` na Windows, aplikace nebo program na macOS a Linuxu).
 - **Nikdy se nezavře:** programy v *Není hra*, cokoliv se slovem `server` v názvu, nástroje ze Steamu jako Wallpaper Engine.
 
@@ -123,7 +125,7 @@ Jazyk, vzhled a hry jsou v **Nastavení**. Pravidla jsou v `config.json`
 | `override_wait_min` / `override_bonus_min` / `override_max_per_day` | `10` / `30` / `1` | výjimka |
 | `finish_match_min` / `finish_match_per_day` / `finish_prompt_sec` | `20` / `1` / `90` | dohrání zápasu |
 | `warn_before_end_min` | `[10, 2]` | varování před koncem hraní |
-| `game_exe`, `game_roots`, `java_keywords`, `steam_auto`, `known_games_auto` | | co je hra |
+| `game_exe`, `game_roots`, `java_keywords`, `steam_auto` | | co je hra (navíc k vestavěnému seznamu) |
 | `whitelist_exe`, `whitelist_name_contains`, `whitelist_dirs` | | co se nikdy nezavře |
 
 Po úpravě `config.json` appku restartuj (Správce úloh → ukončit → spustit znovu).
