@@ -487,32 +487,52 @@ def flat_button(parent, text, bg, hover, command, font=FONT_B, fg=None, **kw):
     return b
 
 
-CHIMES = {False: [(659, 0.45), (880, 0.9)],                # upozornění: dva tóny nahoru
-          True: [(880, 0.3), (880, 0.3), (880, 0.3), (1175, 1.1)]}  # hra se brzy zavře
+# Tóny jako broukání "hmm hmm hmm": zpěv poskládaný z vyšších harmonických se zabarvením samohlásky.
+# (frekvence Hz, délka s, samohláska); None = pauza
+CHIMES = {False: [(392.0, .22, "mm"), None, (493.9, .22, "mm"), None, (587.3, .22, "mm"), None, (493.9, .5, "mm")],
+          True: [(587.3, .2, "oo"), None, (587.3, .2, "oo"), None, (587.3, .2, "oo"), None, (493.9, .9, "oo")]}
+VOWELS = {"mm": [(260, 120, 1.0), (1900, 300, 0.08)],                    # (formant Hz, šířka, síla)
+          "oo": [(320, 100, 1.0), (850, 150, 0.35), (2300, 200, 0.05)]}
+
+
+def _hum(f0: float, dur: float, vowel: str, rate: int) -> list:
+    import math
+    parts = []
+    for k in range(1, 40):
+        if f0 * k > 5000:
+            break
+        w = sum(a * math.exp(-((f0 * k - fc) / bw) ** 2 / 2) for fc, bw, a in VOWELS[vowel])
+        parts.append((k, (w + 0.02) / k ** 0.6))
+    total = sum(w for _, w in parts)
+    out, phase = [], 0.0
+    for i in range(int(rate * dur)):
+        t = i / rate
+        f = f0 * (1 + 0.014 * min(1.0, t / 0.15) * math.sin(2 * math.pi * 5.6 * t))  # jemné vibrato
+        phase += 2 * math.pi * f / rate
+        env = min(1.0, t / 0.03) * min(1.0, (dur - t) / 0.08)
+        out.append(env * sum(w * math.sin(k * phase) for k, w in parts) / total)
+    return out
 
 
 def chime_file(urgent: bool) -> Path:
-    """Vyrobí (jednou) krátký zvonivý tón do dočasné složky. Tichý, ale ve hře slyšet."""
-    import math
+    """Vyrobí (jednou) krátké broukání do dočasné složky. Tiché, ale ve hře slyšet."""
     import struct
     import tempfile
     import wave
-    path = Path(tempfile.gettempdir()) / f"gamelock_chime_{'urgent' if urgent else 'notice'}_v1.wav"
+    path = Path(tempfile.gettempdir()) / f"gamelock_chime_{'urgent' if urgent else 'notice'}_v2.wav"
     if path.exists():
         return path
-    rate, frames = 22050, bytearray()
-    for freq, dur in CHIMES[urgent]:
-        n = int(rate * dur)
-        for i in range(n):
-            t = i / rate
-            env = min(1.0, t / 0.01) * math.exp(-3.2 * t / dur)  # rychlý náběh, pomalé doznění jako zvonek
-            v = math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(4 * math.pi * freq * t)
-            frames += struct.pack("<h", int(0.32 * 32767 * env * v / 1.25))
-    with wave.open(str(path), "wb") as wf:
+    rate, samples = 44100, []
+    for part in CHIMES[urgent]:
+        samples += [0.0] * int(rate * 0.05) if part is None else _hum(*part, rate)
+    peak = max(abs(x) for x in samples) or 1.0
+    tmp = path.with_suffix(".tmp")
+    with wave.open(str(tmp), "wb") as wf:
         wf.setnchannels(1)
         wf.setsampwidth(2)
         wf.setframerate(rate)
-        wf.writeframes(bytes(frames))
+        wf.writeframes(b"".join(struct.pack("<h", int(0.32 * 32767 * x / peak)) for x in samples))
+    os.replace(tmp, path)
     return path
 
 
@@ -600,6 +620,8 @@ class App:
         self._said_at = 0.0
         self._saves = 0
         self.cmd_q: queue.Queue = queue.Queue()
+        if IS_WIN:  # tóny se spočítají předem na pozadí, ať první upozornění nečeká
+            threading.Thread(target=lambda: [chime_file(u) for u in (False, True)], daemon=True).start()
         self.tray = None
         if TRAY_OK:
             try:
