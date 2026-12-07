@@ -21,6 +21,8 @@ vypneš vždycky. Ale přidá přesně tolik tření, abys šel nejdřív dělat
 - **Zavře hru**, když ti došel čas, a ve **večerku** (23:00–6:00). Když při učení spustíš hru, appka tě jen přepne na Hraní (pokud máš vydělaný čas), hru nezavře.
 - **„Jsi tu?“** každých 20 min při učení, aby časovač neběžel, když jsi pryč.
 - **Neruší tě ve hře.** Když běží hra, upozornění je jen malá lišta v rohu, sama zmizí a nikdy hře nevezme myš ani klávesnici (na Windows ji ani kliknutí neaktivuje).
+  Přes hru na **celou obrazovku** appka neukáže vůbec nic, aby hře nezamrzl obraz: krátký tón = upozornění,
+  delší tón = hra se brzy zavře (**Ctrl+Shift+D** = dohrát zápas).
 - **Dohrání zápasu.** Když čas dojde uprostřed hry, máš 90 s: ve hře zmáčkni **Ctrl+Shift+D** (Windows) nebo klikni *Dohrát* v liště v rohu. Max 20 min, 1× denně, minuty navíc se odečtou zítra.
 - **„Nový zápas už nezačínej“** 30 min před večerkou, potom varování 15 min před večerkou.
 - **Výjimka** s napsaným důvodem a 10min čekáním (1× denně).

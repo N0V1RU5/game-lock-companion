@@ -22,7 +22,7 @@ except ImportError:  # appka bez psutil hry nehlídá, ale nespadne
 
 import sys
 
-VERSION = "1.6.0"  # musí odpovídat tagu releasu, podle něj se hledají aktualizace
+VERSION = "1.6.1"  # musí odpovídat tagu releasu, podle něj se hledají aktualizace
 
 IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"

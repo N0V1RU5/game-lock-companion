@@ -21,6 +21,8 @@ always kill it in Task Manager. But it adds just enough friction to make you stu
 - **Games are closed** when you have no time left and during **curfew** (23:00–6:00). Start a game while studying and the app just switches you to Play (if you've earned time) instead of closing it.
 - **"Are you there?"** check every 20 min while studying, so the timer can't run while you're AFK.
 - **Never interrupts your game.** While a game runs, notices are a small bar in a corner that hides by itself and never takes the mouse or keyboard from the game (Windows: the bar can't even be activated by a click).
+  Over a **fullscreen** game the app shows nothing at all, so the game's picture never freezes: a short chime = a notice,
+  a longer chime = the game closes soon (press **Ctrl+Shift+D** to finish the match).
 - **Finish the match.** When time runs out mid-game, you get 90 s to press **Ctrl+Shift+D** in the game (Windows) or click *Finish* in the corner bar: max 20 min, once a day. Borrowed minutes are taken from tomorrow.
 - **"Don't start a new match"** reminder 30 min before curfew, then the 15-minute curfew warning.
 - **Exception** with a written reason and a 10-minute wait (once a day).

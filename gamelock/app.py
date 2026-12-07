@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import traceback
+from pathlib import Path
 import threading
 import tkinter as tk
 from datetime import datetime
@@ -486,6 +487,75 @@ def flat_button(parent, text, bg, hover, command, font=FONT_B, fg=None, **kw):
     return b
 
 
+CHIMES = {False: [(659, 0.45), (880, 0.9)],                # upozornění: dva tóny nahoru
+          True: [(880, 0.3), (880, 0.3), (880, 0.3), (1175, 1.1)]}  # hra se brzy zavře
+
+
+def chime_file(urgent: bool) -> Path:
+    """Vyrobí (jednou) krátký zvonivý tón do dočasné složky. Tichý, ale ve hře slyšet."""
+    import math
+    import struct
+    import tempfile
+    import wave
+    path = Path(tempfile.gettempdir()) / f"gamelock_chime_{'urgent' if urgent else 'notice'}_v1.wav"
+    if path.exists():
+        return path
+    rate, frames = 22050, bytearray()
+    for freq, dur in CHIMES[urgent]:
+        n = int(rate * dur)
+        for i in range(n):
+            t = i / rate
+            env = min(1.0, t / 0.01) * math.exp(-3.2 * t / dur)  # rychlý náběh, pomalé doznění jako zvonek
+            v = math.sin(2 * math.pi * freq * t) + 0.25 * math.sin(4 * math.pi * freq * t)
+            frames += struct.pack("<h", int(0.32 * 32767 * env * v / 1.25))
+    with wave.open(str(path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(rate)
+        wf.writeframes(bytes(frames))
+    return path
+
+
+def fullscreen_app() -> bool:
+    """Windows: běží v popředí hra nebo jiná appka přes celou obrazovku?
+    Okno navrch přes fullscreen hru jí umí zamrazit obraz, takže se pak jen pípá."""
+    if not IS_WIN:
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        state = ctypes.c_int(0)
+        # 2 = appka přes celou obrazovku, 3 = Direct3D fullscreen, 4 = prezentace
+        if ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(state)) == 0 and state.value in (2, 3, 4):
+            return True
+        u32 = ctypes.windll.user32
+        hwnd = u32.GetForegroundWindow()
+        if not hwnd:
+            return False
+        pid = wintypes.DWORD()
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value == os.getpid():
+            return False
+        cls = ctypes.create_unicode_buffer(64)
+        u32.GetClassNameW(hwnd, cls, 64)
+        if cls.value in ("Progman", "WorkerW", "Shell_TrayWnd"):
+            return False
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+        r = wintypes.RECT()
+        u32.GetWindowRect(hwnd, ctypes.byref(r))
+        mi = MONITORINFO()
+        mi.cbSize = ctypes.sizeof(MONITORINFO)
+        u32.GetMonitorInfoW(u32.MonitorFromWindow(hwnd, 2), ctypes.byref(mi))
+        m = mi.rcMonitor
+        return r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom
+    except Exception:
+        return False
+
+
 def set_icon(win):
     if THEME == "dark" and IS_WIN:  # tmavý titulek okna (Windows 10 20H1+ / 11)
         try:
@@ -520,6 +590,7 @@ class App:
         self.presence_win: tk.Toplevel | None = None
         self.override_win: tk.Toplevel | None = None
         self.finish_win: tk.Toplevel | None = None
+        self._presence_beeped = False
         self.toast_win: tk.Toplevel | None = None
         self.update_win: tk.Toplevel | None = None
         self.pending_update: dict | None = None
@@ -688,7 +759,7 @@ class App:
 
     def bring_to_front(self, user: bool = False):
         """Ukáže hlavní okno. Když běží hra a nechtěl to uživatel, nedělá nic (nebere hře focus)."""
-        if self.gaming() and not user:
+        if (self.gaming() or fullscreen_app()) and not user:
             return
         was_hidden = not self.visible()
         self.root.deiconify()
@@ -1259,7 +1330,7 @@ class App:
         return col
 
     def notice(self, text: str, mood: str, extra: str | None = None, auto_close: int | None = None):
-        if self.gaming():  # během hry nikdy okno uprostřed ani focus – jen lišta v rohu
+        if self.gaming() or fullscreen_app():  # během hry nikdy okno uprostřed ani focus – jen lišta v rohu
             self.toast(text, mood, extra)
             return
         if self.notice_win is not None:
@@ -1291,6 +1362,13 @@ class App:
     def ask_presence(self, text: str):
         if self.presence_win is not None:
             return
+        if fullscreen_app():  # přes fullscreen žádné okno: pípne a zeptá se, až fullscreen skončí
+            if not self._presence_beeped:
+                self._presence_beeped = True
+                self._beep()
+            self.root.after(3000, lambda: self.gate.presence_pending_since and self.ask_presence(text))
+            return
+        self._presence_beeped = False
         w = tk.Toplevel(self.root, bg=BG)
         set_icon(w)
         self.presence_win = w
@@ -1321,19 +1399,27 @@ class App:
         except Exception:
             pass
 
-    def _beep(self):
+    def _beep(self, urgent: bool = False):
+        """Jemná zvonkohra (ne systémové pípnutí, to ve hře zapadne). urgent = hra se brzy zavře."""
         try:
             if IS_WIN:
                 import winsound
-                winsound.MessageBeep(winsound.MB_ICONASTERISK)
+                winsound.PlaySound(str(chime_file(urgent)), winsound.SND_FILENAME | winsound.SND_ASYNC)
             else:
                 self.root.bell()
         except Exception:
-            pass
+            try:
+                self.root.bell()
+            except tk.TclError:
+                pass
 
     def toast(self, text: str, mood: str, extra: str | None = None, seconds: int | None = 8,
-              build=None) -> tk.Toplevel:
-        """Malá lišta v rohu obrazovky: nebere focus, sama zmizí, kliknutím se zavře."""
+              build=None) -> tk.Toplevel | None:
+        """Malá lišta v rohu obrazovky: nebere focus, sama zmizí, kliknutím se zavře.
+        Přes fullscreen hru se nic neukáže (zamrzl by jí obraz), jen zazní tón: krátký = hláška, delší = hra se brzy zavře."""
+        if fullscreen_app():
+            self._beep(urgent=bool(build))
+            return None
         if self.toast_win is not None:
             try:
                 self.toast_win.destroy()
